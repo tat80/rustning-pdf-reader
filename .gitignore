@@ -1,0 +1,6 @@
+/target/
+__pycache__/
+
+# Local files
+/tests/fixtures/
+todo_notes
