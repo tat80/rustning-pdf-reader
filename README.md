@@ -1,5 +1,7 @@
 # Rustning PDF Reader
 
+![Startup screen (English / Japanese)](docs/images/startup.png)
+
 [English](#english) | [日本語](#japanese)
 
 <a id="english"></a>
@@ -26,6 +28,7 @@ This project is mostly vibe-coded, but it was built through accumulated human de
   - "Append" adds more PDFs behind the open one as a continuation. Page numbers of pages already open do not move.
 - Password-protected PDFs are supported.
 - Table of contents: shows the table of contents and jumps to the selected entry.
+- Text display: the "Text" button in the toolbar shows the document text in a separate wrapping window, so it can be read by scrolling in one direction only. The text follows the reading position as you scroll.
 - In-PDF links: clicking/tapping a link opens URLs in the browser and jumps to internal destinations.
 - Search
   - Case sensitivity can be toggled (Aa button).
@@ -51,6 +54,8 @@ This project is mostly vibe-coded, but it was built through accumulated human de
 
 ## Settings
 
+![Settings dialog](docs/images/settings-en.png)
+
 - Theme: system / light / dark. Default is system
 - Language: Japanese / English. Default is the system language
 - Display density (pt/inch): what 100% zoom means physically, and the basis for the width pages are rendered at. On first launch the device estimate goes in (Android: physical DPI divided by the density scale, about 160; Windows and Linux: 96).
@@ -63,7 +68,7 @@ This project is mostly vibe-coded, but it was built through accumulated human de
 
 For the Performance section, see Memory management below.
 
-The Licenses button shows the full third-party license texts.
+The License notices button shows the full third-party license texts.
 
 ### Memory management
 
@@ -139,7 +144,7 @@ flowchart LR
 
 ## Third-party licenses
 
-The project's own code is available under either [MIT](./LICENSE-MIT) or [Apache-2.0](./LICENSE-APACHE). That does not replace the licenses of bundled third-party fonts and libraries. The full third-party license texts are collected in [THIRD_PARTY_LICENSES.txt](./THIRD_PARTY_LICENSES.txt) (regenerate with `scripts/generate-third-party-licenses.py` after dependency updates), embedded in the binary, and viewable from Settings > Licenses:
+The project's own code is available under either [MIT](./LICENSE-MIT) or [Apache-2.0](./LICENSE-APACHE). That does not replace the licenses of bundled third-party fonts and libraries. The full third-party license texts are collected in [THIRD_PARTY_LICENSES.txt](./THIRD_PARTY_LICENSES.txt) (regenerate with `scripts/generate-third-party-licenses.py` after dependency updates), embedded in the binary, and viewable from Settings > License notices:
 
 - **Noto Sans JP** (`fonts/NotoSansJP-VF.ttf`) is embedded in the executable and provided under the SIL Open Font License 1.1; the license text is in [fonts/OFL.txt](./fonts/OFL.txt) and must accompany redistributed binaries.
 - **Material Symbols** (`fonts/MaterialSymbolsRounded_Filled-Regular.ttf`) is embedded likewise and provided under Apache-2.0.
@@ -283,6 +288,7 @@ PDFの解析・描画にRust製ライブラリ[hayro](https://github.com/Laurenz
   - 「追加読込」で、開いているPDFの後ろに別のPDFを連続して表示できます
 - パスワード付きPDFの表示に対応
 - 目次: 目次表示機能と選択項目へのジャンプ機能
+- テキスト表示: ツールバーの「テキスト」ボタンで、文書内のテキストを折り返しのある別ウインドウに表示します。1方向へのスクロールでテキストを読むことができ、本文のスクロールに合わせて表示位置も追従します。
 - PDF内のリンククリック／タップ: URLはブラウザで開き、文書内リンクはその位置へ移動します
 - 検索
   - 大文字と小文字の区別を切替できます（Aaボタン）
@@ -308,6 +314,8 @@ PDFの解析・描画にRust製ライブラリ[hayro](https://github.com/Laurenz
 
 ## 設定
 
+![設定ダイアログ](docs/images/settings-ja.png)
+
 - テーマ: システム／ライト／ダーク。既定はシステム
 - 言語: 日本語／英語。既定はシステムの言語
 - 画面密度 (pt/インチ): 100%表示が物理的にどの大きさになるかと、ページを描画する幅の基準。初回起動時に端末からの推定値が入ります（Androidは物理DPI÷密度で160前後、Windows・Linuxは96）。
@@ -319,7 +327,7 @@ PDFの解析・描画にRust製ライブラリ[hayro](https://github.com/Laurenz
 - ツールバーのアイコンサイズ: 小／中／大／特大から選択。既定は中です。
 
 パフォーマンス欄に関しては以下のメモリ管理を参照ください。
-ライセンスのボタンからは、サードパーティライセンスの全文が見られます。
+「ライセンス表記」ボタンからは、サードパーティライセンスの全文が見られます。
 
 ### メモリ管理
 
@@ -395,7 +403,7 @@ flowchart LR
 
 ## サードパーティライセンス
 
-本プロジェクト自身のコードは [MIT](./LICENSE-MIT) または [Apache-2.0](./LICENSE-APACHE) のいずれかで利用できます。これらのライセンスは、以下のサードパーティフォントやライブラリのライセンスを置き換えるものではありません。サードパーティライセンスの全文は [THIRD_PARTY_LICENSES.txt](./THIRD_PARTY_LICENSES.txt) に集約してあり（依存更新時は `scripts/generate-third-party-licenses.py` で再生成してください）、実行ファイルに埋め込まれ、設定画面の「ライセンス」から表示できます。
+本プロジェクト自身のコードは [MIT](./LICENSE-MIT) または [Apache-2.0](./LICENSE-APACHE) のいずれかで利用できます。これらのライセンスは、以下のサードパーティフォントやライブラリのライセンスを置き換えるものではありません。サードパーティライセンスの全文は [THIRD_PARTY_LICENSES.txt](./THIRD_PARTY_LICENSES.txt) に集約してあり（依存更新時は `scripts/generate-third-party-licenses.py` で再生成してください）、実行ファイルに埋め込まれ、設定画面の「ライセンス表記」から表示できます。
 
 - **Noto Sans JP** (`fonts/NotoSansJP-VF.ttf`) は実行ファイルに埋め込まれ、SIL Open Font License 1.1で提供されています。ライセンス本文は [fonts/OFL.txt](./fonts/OFL.txt) にあります。実行ファイルを配布する場合は、このライセンス本文も配布物に含めてください。
 - **Material Symbols** (`fonts/MaterialSymbolsRounded_Filled-Regular.ttf`) も同様に埋め込まれ、Apache-2.0で提供されています。

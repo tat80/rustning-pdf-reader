@@ -105,6 +105,7 @@ impl eframe::App for PdfReaderApp {
                 self.in_flow_toolbar_bottom = ui.min_rect().bottom();
             }
             self.settings_dialog(&ctx);
+            self.text_window(&ctx);
             self.toc_window(&ctx);
             self.password_dialog(&ctx);
             self.print_password_dialog(&ctx);

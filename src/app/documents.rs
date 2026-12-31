@@ -191,6 +191,12 @@ impl PdfReaderApp {
         self.history.clear();
         self.pending_jump_origin = None;
         self.selection = None;
+        self.text_window_cache.clear();
+        self.text_window_page = None;
+        self.text_window_tops.clear();
+        self.text_window_last_pos = None;
+        self.text_window_pending_follow = true;
+        self.text_window_sig.clear();
         self.long_press = LongPress::default();
         self.pending_double_tap = None;
         self.double_tap = crate::scrolling::double_tap::DoubleTap::default();

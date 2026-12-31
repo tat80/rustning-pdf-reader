@@ -47,7 +47,7 @@ pub(crate) fn copy_launch_pdf(app: &AndroidApp, dir: &Path) -> Option<PathBuf> {
         let name: String = if name.is_null() {
             "document.pdf".to_string()
         } else {
-            env.get_string(&env.cast_local::<JString>(name)?)?.into()
+            env.cast_local::<JString>(name)?.try_to_string(env)?
         };
         let dest = dir.join(name);
 

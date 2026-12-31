@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.tat80.rustningpdfreader" android:versionCode="16778752" android:versionName="0.6.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.tat80.rustningpdfreader" android:versionCode="16779008" android:versionName="0.7.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
     <application android:debuggable="false" android:icon="@mipmap/ic_launcher" android:label="Rustning PDF Reader">
         <android:allowNativeHeapPointerTagging/>

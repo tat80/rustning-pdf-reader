@@ -51,7 +51,7 @@ pub(crate) const TOUCH_FLICK_TRAVEL_MULTIPLIER: f32 = 1.4;
 /// `TOUCH_FLICK_TRAVEL_MULTIPLIER` on the decay time, the same flick travels
 /// `2.5 * 1.4 = 3.5` times egui's default glide, settling faster than a longer decay
 /// at a lower starting speed would.
-pub(crate) const TOUCH_FLICK_VELOCITY_MULTIPLIER: f32 = 1.5;
+pub(crate) const TOUCH_FLICK_VELOCITY_MULTIPLIER: f32 = 1.0;
 
 /// Everything the scroll needs to remember between frames.
 ///
@@ -149,6 +149,69 @@ pub(crate) struct ScrollState {
     pub(crate) touch_down: bool,
     /// The finger lifted on the last frame. egui starts its glide in that frame's draw, so the app takes it over on this one.
     pub(crate) touch_released: bool,
+    /// Pointer samples (time, position) of the current drag,
+    /// for the release-velocity estimate.
+    pub(crate) drag_samples: Vec<(f64, egui::Pos2)>,
+}
+
+/// Release velocity from the last 100 ms of pointer samples:
+/// a quadratic least-squares fit per axis (Android's
+/// LeastSquaresVelocityTrackerStrategy), derivative at the
+/// newest sample. `None` with fewer than three samples.
+pub(crate) fn least_squares_velocity(samples: &[(f64, egui::Pos2)]) -> Option<egui::Vec2> {
+    let newest = samples.last()?.0;
+    let recent: Vec<&(f64, egui::Pos2)> = samples
+        .iter()
+        .filter(|(time, _)| newest - time <= 0.1)
+        .collect();
+    if recent.len() < 3 {
+        return None;
+    }
+    // Normal equations for pos = a + b*t + c*t^2, t relative
+    // to the newest sample; velocity at release is b.
+    let mut sums = [0.0f64; 5];
+    let mut rhs = [[0.0f64; 3]; 2];
+    for (time, pos) in &recent {
+        let t = time - newest;
+        let powers = [1.0, t, t * t, t * t * t, t * t * t * t];
+        for (sum, power) in sums.iter_mut().zip(powers) {
+            *sum += power;
+        }
+        for (axis, value) in [pos.x as f64, pos.y as f64].into_iter().enumerate() {
+            rhs[axis][0] += value;
+            rhs[axis][1] += value * t;
+            rhs[axis][2] += value * t * t;
+        }
+    }
+    let matrix = [
+        [sums[0], sums[1], sums[2]],
+        [sums[1], sums[2], sums[3]],
+        [sums[2], sums[3], sums[4]],
+    ];
+    let solve = |mut b: [f64; 3]| -> Option<f64> {
+        let mut m = matrix;
+        for col in 0..3 {
+            let pivot = (col..3).max_by(|&a, &c| m[a][col].abs().total_cmp(&m[c][col].abs()))?;
+            if m[pivot][col].abs() < 1e-12 {
+                return None;
+            }
+            m.swap(col, pivot);
+            b.swap(col, pivot);
+            for row in col + 1..3 {
+                let factor = m[row][col] / m[col][col];
+                for k in col..3 {
+                    m[row][k] -= factor * m[col][k];
+                }
+                b[row] -= factor * b[col];
+            }
+        }
+        let mut x = [0.0; 3];
+        for row in (0..3).rev() {
+            x[row] = (b[row] - (row + 1..3).map(|k| m[row][k] * x[k]).sum::<f64>()) / m[row][row];
+        }
+        Some(x[1])
+    };
+    Some(egui::vec2(solve(rhs[0])? as f32, solve(rhs[1])? as f32))
 }
 
 impl ScrollState {
@@ -360,6 +423,30 @@ impl FlickGlide {
         let (decay_time, stop) = (self.decay_time, self.stop_distance);
         self.main = step_glide_axis(self.main, dt, decay_time, stop, main_bounds);
         self.cross = step_glide_axis(self.cross, dt, decay_time, stop, cross_bounds);
+        // Only for the push-back of an overhang: while the
+        // cross offset sticks out beyond its bounds and the
+        // glide along the reading direction is fast, pull it
+        // back to the nearer bound, unconstrained by the
+        // 8-direction snap. Inside the bounds the snap
+        // constrains the glide as before, at any zoom.
+        if self.main.velocity.abs() >= GLIDE_SNAP_MIN_SPEED
+            && (self.cross.offset < cross_bounds.0 || self.cross.offset > cross_bounds.1)
+        {
+            let target = if (self.cross.offset - cross_bounds.0).abs()
+                <= (self.cross.offset - cross_bounds.1).abs()
+            {
+                cross_bounds.0
+            } else {
+                cross_bounds.1
+            };
+            let pull = 1.0 - (-dt * 6.0).exp();
+            self.cross.offset += (target - self.cross.offset) * pull;
+            self.cross.velocity *= 1.0 - pull;
+            if (self.cross.offset - target).abs() < 0.5 {
+                self.cross.offset = target;
+                self.cross.velocity = 0.0;
+            }
+        }
     }
 }
 

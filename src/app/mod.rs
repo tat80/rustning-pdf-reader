@@ -212,6 +212,32 @@ pub struct PdfReaderApp {
     /// the warning dialog waits for confirmation.
     pub(crate) print_password_warning: bool,
     pub(crate) licenses_open: bool,
+    /// Extracted-text window (toolbar Text toggle): shows the text
+    /// around the current page, reflowed to the window width.
+    pub(crate) text_window_open: bool,
+    /// Page texts already extracted for the text window.
+    pub(crate) text_window_cache: HashMap<usize, String>,
+    /// Centre page the text window last settled on, and when
+    /// the centre page last changed (1 s debounce).
+    pub(crate) text_window_page: Option<usize>,
+    pub(crate) text_window_changed_at: f64,
+    /// Measured page-block tops and heights inside the text
+    /// window's scroll content, from the last draw: (page, top,
+    /// height). The realtime follow maps the reading position
+    /// through these.
+    pub(crate) text_window_tops: Vec<(usize, f32, f32)>,
+    /// Text window scroll viewport height last drawn.
+    pub(crate) text_window_viewport_h: f32,
+    /// Continuous reading position the text window last followed
+    /// to; while it does not move, the reader may scroll the
+    /// text window by hand.
+    pub(crate) text_window_last_pos: Option<f32>,
+    /// Follow on the next draw once block heights are measured
+    /// (text just loaded, or the page range just changed).
+    pub(crate) text_window_pending_follow: bool,
+    /// (page, text length) signature of the shown range; a change
+    /// means block heights are about to change.
+    pub(crate) text_window_sig: Vec<(usize, usize)>,
     pub(crate) settings_notice: bool,
     pub(crate) system_memory_bytes: usize,
     pub(crate) render_pool: Option<RenderPool>,
@@ -399,6 +425,15 @@ impl Default for PdfReaderApp {
             settings_open: false,
             print_password_warning: false,
             licenses_open: false,
+            text_window_open: false,
+            text_window_cache: HashMap::default(),
+            text_window_page: None,
+            text_window_changed_at: 0.0,
+            text_window_tops: Vec::new(),
+            text_window_viewport_h: 0.0,
+            text_window_last_pos: None,
+            text_window_pending_follow: false,
+            text_window_sig: Vec::new(),
             settings_notice,
             system_memory_bytes: memory_bytes,
             render_pool: None,

@@ -34,7 +34,10 @@ impl PdfReaderApp {
                 ui.separator();
                 self.performance_settings(ui);
                 ui.separator();
-                if ui.button(lang.tr("ライセンス", "Licenses")).clicked() {
+                if ui
+                    .button(lang.tr("ライセンス表記", "License notices"))
+                    .clicked()
+                {
                     self.licenses_open = true;
                 }
             });
@@ -54,6 +57,7 @@ impl PdfReaderApp {
         let mut open = self.licenses_open;
         egui::Window::new(lang.tr("ライセンス", "Licenses"))
             .open(&mut open)
+            .collapsible(false)
             .order(egui::Order::Foreground)
             .constrain_to(self.dialog_bounds(ctx))
             .default_size([560.0, 480.0])

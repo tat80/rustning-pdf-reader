@@ -197,6 +197,10 @@ impl PdfReaderApp {
                     links,
                 } => {
                     self.page_links.insert(page_index, links);
+                    if self.text_window_open {
+                        self.text_window_cache
+                            .insert(page_index, crate::text::text_window::chars_to_text(&chars));
+                    }
                     if let Some(selection) = self.selection.as_mut() {
                         selection.pages.insert(page_index, chars);
                     }

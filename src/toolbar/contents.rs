@@ -59,7 +59,7 @@ impl PdfReaderApp {
         }
     }
 
-    /// Open, append, settings, search, contents, and (desktop) the text selection toggle.
+    /// Open, append, settings, search, contents, text display, and (desktop) the text selection toggle.
     pub(super) fn open_and_panel_buttons(&mut self, ui: &mut egui::Ui, row_width: f32) {
         // Open, Append and Settings belong together; keep the three on one row.
         let group = group_width(
@@ -153,6 +153,13 @@ impl PdfReaderApp {
             .clicked()
         {
             self.toc_open = !self.toc_open;
+        }
+
+        if ui
+            .selectable_label(self.text_window_open, self.language.tr("テキスト", "Text"))
+            .clicked()
+        {
+            self.text_window_open = !self.text_window_open;
         }
 
         #[cfg(not(target_os = "android"))]

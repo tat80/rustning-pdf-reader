@@ -84,7 +84,12 @@ impl PdfReaderApp {
         let Some(state) = egui::scroll_area::State::load(ctx, area_id) else {
             return;
         };
-        let velocity = state.velocity();
+        // Android-style estimate from the drag samples; the
+        // offset moves opposite the pointer. Falls back to
+        // egui's velocity when there are too few samples.
+        let velocity = crate::scrolling::state::least_squares_velocity(&self.scroll.drag_samples)
+            .map(|pointer| -pointer)
+            .unwrap_or_else(|| state.velocity());
         let (main_velocity, cross_velocity) =
             split_main_cross(self.scroll_mode, velocity.x, velocity.y);
         // A cross-axis flick is ordinary scrolling: page-unit
@@ -322,6 +327,23 @@ impl PdfReaderApp {
                 .any(|event| matches!(event, egui::Event::MouseWheel { .. }))
         });
         self.scroll.touch_drag = next_touch_drag(self.scroll.touch_drag, touching, mouse);
+        if touching && !self.text_selection_mode {
+            let (now, pos) = ctx.input(|input| (input.time, input.pointer.interact_pos()));
+            if let Some(pos) = pos {
+                if self
+                    .scroll
+                    .drag_samples
+                    .last()
+                    .is_none_or(|(time, _)| now - time > 0.1)
+                {
+                    self.scroll.drag_samples.clear();
+                }
+                self.scroll.drag_samples.push((now, pos));
+                self.scroll
+                    .drag_samples
+                    .retain(|(time, _)| now - time <= 0.1);
+            }
+        }
         self.scroll.applied = false;
         self.scroll.animated_offset = None;
         // The finger lifted on the previous frame, so egui started its glide in that frame's draw. Take it over now.
