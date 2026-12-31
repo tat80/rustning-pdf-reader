@@ -1,6 +1,5 @@
+# Rust build output
 /target/
-__pycache__/
 
-# Local files
+# Local test fixtures
 /tests/fixtures/
-todo_notes

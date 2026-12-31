@@ -1,0 +1,2 @@
+# The project uses CRLF line endings (see .gitattributes); keep rustfmt in step.
+newline_style = "Windows"

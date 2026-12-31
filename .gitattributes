@@ -1,0 +1,7 @@
+# The project is developed on Windows: text files use CRLF in the
+# working tree on every platform, stored normalized in the repository.
+* text=auto eol=crlf
+# Shell scripts must stay LF to run on Unix.
+*.sh text eol=lf
+# Cargo always writes Cargo.lock with LF line endings.
+Cargo.lock text eol=lf

@@ -1,0 +1,17 @@
+[package]
+name = "rustning-pdf-reader-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rustning-pdf-reader"
+path = "src/main.rs"
+
+[dependencies]
+rustning_pdf_reader_core = { workspace = true }
+eframe = { workspace = true, features = ["default_fonts", "glow"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"

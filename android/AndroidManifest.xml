@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.tat80.rustningpdfreader" android:versionCode="16778752" android:versionName="0.6.0">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+    <application android:debuggable="false" android:icon="@mipmap/ic_launcher" android:label="Rustning PDF Reader">
+        <android:allowNativeHeapPointerTagging/>
+        <android:requestLegacyExternalStorage/>
+        <activity android:configChanges="orientation|keyboardHidden|screenSize" android:launchMode="singleTop" android:name="io.github.tat80.rustningpdfreader.PdfPickerActivity" android:exported="true" android:enableOnBackInvokedCallback="true">
+            <meta-data android:name="android.app.lib_name" android:value="rustning_pdf_reader_android"/>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
+        </activity>
+        <provider android:name="io.github.tat80.rustningpdfreader.PdfShareProvider" android:authorities="io.github.tat80.rustningpdfreader.share" android:exported="false" android:grantUriPermissions="true"/>
+    </application>
+</manifest>

@@ -1,0 +1,56 @@
+[workspace]
+members = ["desktop", "android"]
+default-members = ["desktop"]
+resolver = "3"
+
+# Shared package fields: bump the version here only.
+[workspace.package]
+version = "0.6.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+# Shared dependency versions. Feature sets stay at each use site, where
+# they differ per target.
+[workspace.dependencies]
+eframe = { version = "0.38.1", default-features = false }
+android-activity = { version = "0.6.2", features = ["native-activity"] }
+rustning_pdf_reader_core = { package = "rustning-pdf-reader", path = "." }
+
+[package]
+name = "rustning-pdf-reader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "rustning_pdf_reader_core"
+
+[dependencies]
+eframe = { workspace = true, features = ["android-native-activity", "default_fonts", "glow"] }
+hayro = "0.10.0"
+lz4_flex = "1.0.1"
+jpeg-encoder = { version = "0.7.1", features = ["simd"] }
+zune-jpeg = "0.5.19"
+zune-core = "0.5.6"
+sysinfo = "0.40.5"
+num_cpus = "1.17.0"
+rustc-hash = "2.1.5"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rfd = "0.18.0"
+# Needed for egui's OpenUrl to open links in the browser on desktop.
+eframe = { workspace = true, features = ["links"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { workspace = true, features = ["x11", "wayland"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { workspace = true }
+jni = "0.22.5"
+
+# Keep panic = "unwind" (the default): the render pool relies on catch_unwind.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
