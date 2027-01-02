@@ -10,38 +10,22 @@ impl PdfReaderApp {
     pub(crate) fn update_toolbar_autohide(&mut self, ctx: &egui::Context) {
         // Read outside `ctx.input`, which holds the context lock.
         let text_focused = ctx.text_edit_focused();
-        let (pressed, clicked_at, hover, press_origin, down, pinching, overscroll) =
-            ctx.input(|input| {
-                let pressed = input
-                    .pointer
-                    .primary_pressed()
-                    .then(|| input.pointer.press_origin().or(input.pointer.latest_pos()))
-                    .flatten()
-                    .map(|pos| (pos, input.pointer.press_start_time().unwrap_or(input.time)));
-                // Trying to scroll back past the start: a raw wheel-up event
-                // (not smoothed momentum), or a touch drag toward earlier
-                // pages. The drag direction depends on the mode and, in
-                // horizontal mode, on the page order.
-                let wheel_back = input.events.iter().any(
-                    |event| matches!(event, egui::Event::MouseWheel { delta, .. } if delta.y > 0.0),
-                );
-                let drag = input.pointer.delta();
-                let drag_back = input.pointer.primary_down()
-                    && match self.scroll_mode {
-                        ScrollMode::Vertical => drag.y > 1.0,
-                        ScrollMode::Horizontal if self.horizontal_rtl() => drag.x < -1.0,
-                        ScrollMode::Horizontal => drag.x > 1.0,
-                    };
-                (
-                    pressed,
-                    input.pointer.primary_clicked().then_some(input.time),
-                    input.pointer.hover_pos(),
-                    input.pointer.press_origin(),
-                    input.pointer.primary_down(),
-                    input.multi_touch().is_some(),
-                    wheel_back || drag_back,
-                )
-            });
+        let (pressed, clicked_at, hover, press_origin, down, pinching) = ctx.input(|input| {
+            let pressed = input
+                .pointer
+                .primary_pressed()
+                .then(|| input.pointer.press_origin().or(input.pointer.latest_pos()))
+                .flatten()
+                .map(|pos| (pos, input.pointer.press_start_time().unwrap_or(input.time)));
+            (
+                pressed,
+                input.pointer.primary_clicked().then_some(input.time),
+                input.pointer.hover_pos(),
+                input.pointer.press_origin(),
+                input.pointer.primary_down(),
+                input.multi_touch().is_some(),
+            )
+        });
         let now = ctx.input(|input| input.time);
         // Toolbar use holds the overlay through the scroll animation
         // it starts (slider drag, search previous/next, page step):
@@ -75,7 +59,8 @@ impl PdfReaderApp {
                 pinching,
                 toolbar_engaged: engaged,
                 tapped,
-                overscroll_before_start: overscroll,
+                zoom: self.zoom,
+                now,
             },
         );
     }

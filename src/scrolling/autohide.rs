@@ -1,8 +1,7 @@
 //! Auto-hide decision for the toolbar overlay.
 //!
 //! Reading forward hides the toolbar. Reading back shows it again only past a larger step, so one wheel notch
-//! (or a short touch drag) back keeps it hidden; at the very start it stays hidden until the user tries to
-//! scroll further back past the start. A plain tap on the page toggles it. Pinches and anything involving the toolbar itself leave the visibility alone. The decision is pure so
+//! (or a short touch drag) back keeps it hidden. A plain tap on the page toggles it. Pinches and anything involving the toolbar itself leave the visibility alone. The decision is pure so
 //! the rules can be tested without a window. Input is the settled scroll position (see `view.rs`), so wheel, drag,
 //! flick inertia and page-jump animations all count the same way.
 
@@ -15,10 +14,15 @@ pub(crate) const AUTOHIDE_STEP_PAGES: f32 = 0.02;
 /// Backward position change, in pages, that shows the toolbar again. Larger than the hide step, so going
 /// back by about one wheel notch (or a short touch drag) keeps the toolbar hidden.
 pub(crate) const AUTOHIDE_SHOW_STEP_PAGES: f32 = 0.1;
-/// Positions at or below this count as the very start of the document.
-const AUTOHIDE_START_PAGES: f32 = 1e-4;
 /// Seconds for the toolbar to slide in or out.
 pub(crate) const TOOLBAR_SLIDE_SECS: f32 = 0.2;
+/// Seconds after a zoom change during which visibility is not
+/// controlled: zooming rebuilds the layout and the settled
+/// position can jump without any reading-direction scroll,
+/// which must not show or hide the toolbar. The anchor
+/// follows the position through the hold, so movement in
+/// that time does not count afterwards either.
+pub(crate) const AUTOHIDE_ZOOM_HOLD_SECS: f64 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct AutoHide {
@@ -29,6 +33,11 @@ pub(crate) struct AutoHide {
     /// Cross-axis offset last frame, to tell cross scrolling
     /// apart from reading-direction scrolling.
     pub(crate) last_cross: f32,
+    /// Zoom last seen, to tell a zoom change from a scroll.
+    /// Zero until the first frame reports one.
+    pub(crate) last_zoom: f32,
+    /// Time until which a zoom change holds visibility as is.
+    pub(crate) zoom_hold_until: f64,
 }
 
 impl Default for AutoHide {
@@ -38,6 +47,8 @@ impl Default for AutoHide {
             visible: true,
             anchor: 0.0,
             last_cross: 0.0,
+            last_zoom: 0.0,
+            zoom_hold_until: 0.0,
         }
     }
 }
@@ -56,9 +67,9 @@ pub(crate) struct AutoHideInput {
     /// Cross-axis offset this frame. Cross scrolling alone
     /// never toggles the toolbar.
     pub(crate) cross_offset: f32,
-    /// The user tried to scroll back past the very start this frame (wheel up or
-    /// a touch drag toward earlier pages while already at the start).
-    pub(crate) overscroll_before_start: bool,
+    /// Current zoom, and the frame time, for the zoom hold.
+    pub(crate) zoom: f32,
+    pub(crate) now: f64,
 }
 
 /// Next toolbar state for one frame.
@@ -82,14 +93,36 @@ pub(crate) fn autohide_step(state: AutoHide, input: AutoHideInput) -> AutoHide {
             ..state
         };
     }
-    if input.overscroll_before_start && position <= AUTOHIDE_START_PAGES {
+    // A zoom change holds visibility for a moment while the
+    // layout settles; the position jump it causes is not a
+    // reading-direction scroll.
+    let zoom_changed =
+        state.last_zoom > 0.0 && (input.zoom - state.last_zoom).abs() > state.last_zoom * 0.001;
+    if zoom_changed || input.now < state.zoom_hold_until {
         return AutoHide {
-            visible: true,
             anchor: position,
+            last_zoom: if zoom_changed {
+                input.zoom
+            } else {
+                state.last_zoom
+            },
+            zoom_hold_until: if zoom_changed {
+                input.now + AUTOHIDE_ZOOM_HOLD_SECS
+            } else {
+                state.zoom_hold_until
+            },
             ..state
         };
     }
-    if cross_scrolled && !input.tapped {
+    let state = AutoHide {
+        last_zoom: if state.last_zoom == 0.0 {
+            input.zoom
+        } else {
+            state.last_zoom
+        },
+        ..state
+    };
+    if cross_scrolled {
         // Scrolling across the reading direction leaves the
         // toolbar as it is; only reading-direction scrolls
         // and taps toggle it. The anchor follows so the

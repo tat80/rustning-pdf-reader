@@ -68,8 +68,9 @@ fn scrolling_back_shows() {
 
 #[test]
 fn reaching_the_start_alone_stays_hidden() {
-    // A short backward step onto the start does not show the toolbar;
-    // trying to scroll further back past the start does.
+    // A short backward step onto the start does not show the
+    // toolbar, and staying at the start does not either:
+    // there is no edge-overscroll reveal.
     let hidden = AutoHide {
         visible: false,
         anchor: 0.05,
@@ -77,29 +78,7 @@ fn reaching_the_start_alone_stays_hidden() {
     };
     let state = autohide_step(hidden, frame(0.0));
     assert!(!state.visible);
-    let state = autohide_step(
-        state,
-        AutoHideInput {
-            position: 0.0,
-            overscroll_before_start: true,
-            ..Default::default()
-        },
-    );
-    assert!(state.visible);
-    // Overscroll away from the start means nothing.
-    let hidden = AutoHide {
-        visible: false,
-        anchor: 3.0,
-        ..Default::default()
-    };
-    let state = autohide_step(
-        hidden,
-        AutoHideInput {
-            position: 3.0,
-            overscroll_before_start: true,
-            ..Default::default()
-        },
-    );
+    let state = autohide_step(state, frame(0.0));
     assert!(!state.visible);
 }
 
@@ -115,6 +94,103 @@ fn one_notch_back_stays_hidden_but_more_shows() {
     let state = autohide_step(hidden, frame(3.0 - AUTOHIDE_SHOW_STEP_PAGES * 0.8));
     assert!(!state.visible);
     let state = autohide_step(state, frame(3.0 - AUTOHIDE_SHOW_STEP_PAGES * 1.2));
+    assert!(state.visible);
+}
+
+#[test]
+fn cross_scroll_at_the_start_stays_hidden() {
+    // One page that fits along the reading direction but
+    // overflows across it: a cross drag must not show the bar.
+    let hidden = AutoHide {
+        visible: false,
+        anchor: 0.0,
+        last_cross: 0.0,
+        ..Default::default()
+    };
+    let state = autohide_step(
+        hidden,
+        AutoHideInput {
+            position: 0.0,
+            cross_offset: 40.0,
+            ..Default::default()
+        },
+    );
+    assert!(!state.visible);
+    // Cross scrolling alone also leaves a shown bar shown,
+    // and the anchor follows the position.
+    let state = autohide_step(
+        AutoHide::default(),
+        AutoHideInput {
+            position: 0.5,
+            cross_offset: 40.0,
+            ..Default::default()
+        },
+    );
+    assert!(state.visible);
+    assert_eq!(state.anchor, 0.5);
+}
+
+#[test]
+fn zoom_change_holds_visibility_while_position_jumps() {
+    // Hidden, settled at zoom 1. Zooming in jumps the settled
+    // position back past the show step; the bar stays hidden,
+    // and movement during the hold does not count afterwards.
+    let hidden = AutoHide {
+        visible: false,
+        anchor: 3.0,
+        last_zoom: 1.0,
+        ..Default::default()
+    };
+    let zoomed = AutoHideInput {
+        position: 2.5,
+        zoom: 2.0,
+        now: 10.0,
+        ..Default::default()
+    };
+    let state = autohide_step(hidden, zoomed);
+    assert!(!state.visible);
+    assert_eq!(state.anchor, 2.5);
+    // Still inside the hold: further jumps are ignored.
+    let state = autohide_step(
+        state,
+        AutoHideInput {
+            position: 2.0,
+            zoom: 2.0,
+            now: 10.0 + AUTOHIDE_ZOOM_HOLD_SECS * 0.5,
+            ..Default::default()
+        },
+    );
+    assert!(!state.visible);
+    // After the hold, a real backward scroll shows it again.
+    let state = autohide_step(
+        state,
+        AutoHideInput {
+            position: 2.0 - AUTOHIDE_SHOW_STEP_PAGES * 2.0,
+            zoom: 2.0,
+            now: 10.0 + AUTOHIDE_ZOOM_HOLD_SECS + 0.1,
+            ..Default::default()
+        },
+    );
+    assert!(state.visible);
+}
+
+#[test]
+fn zoom_out_keeps_a_shown_bar_shown() {
+    let shown = AutoHide {
+        visible: true,
+        anchor: 1.0,
+        last_zoom: 2.0,
+        ..Default::default()
+    };
+    let state = autohide_step(
+        shown,
+        AutoHideInput {
+            position: 1.5,
+            zoom: 1.0,
+            now: 5.0,
+            ..Default::default()
+        },
+    );
     assert!(state.visible);
 }
 

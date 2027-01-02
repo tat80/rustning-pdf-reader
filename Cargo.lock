@@ -2343,7 +2343,7 @@ dependencies = [
 
 [[package]]
 name = "rustning-pdf-reader"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "android-activity",
  "eframe",
@@ -2361,7 +2361,7 @@ dependencies = [
 
 [[package]]
 name = "rustning-pdf-reader-android"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "android-activity",
  "rustning-pdf-reader",
@@ -2369,7 +2369,7 @@ dependencies = [
 
 [[package]]
 name = "rustning-pdf-reader-desktop"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "eframe",
  "image",
